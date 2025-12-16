@@ -52,3 +52,16 @@ Download from: https://ollama.com
 Pull the model:
 ```bash
 ollama pull mistral
+
+##3️⃣ Backend Setup
+
+cd backend
+pip install -r requirements.txt
+python app.py
+
+
+---
+
+4️⃣ Run Frontend
+
+Open frontend/index.html in browser
