@@ -1,0 +1,33 @@
+### ✍️ Content of `sample_prompts.md`
+
+```markdown
+# Sample Prompts for LocalBiz-AI
+
+These prompts are used to guide the AI for generating marketing content.
+
+---
+
+## 🛍️ Business Promotion
+"Create a promotional message for a local fashion store offering seasonal discounts."
+
+---
+
+## 🍽️ Restaurant Advertisement
+"Write a short social media caption for a restaurant launching a new dish."
+
+---
+
+## 💇 Salon Marketing
+"Generate a creative ad for a beauty salon offering weekend offers."
+
+---
+
+## 🌐 Multi-language Example
+"Generate a restaurant advertisement in Telugu language with a friendly tone."
+
+---
+
+## 🧠 Purpose of Prompts
+- Helps standardize AI responses
+- Improves output quality
+- Demonstrates prompt engineering concepts
