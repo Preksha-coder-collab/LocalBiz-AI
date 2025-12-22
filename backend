@@ -1,0 +1,143 @@
+#### app.py(file inside the backend)
+
+from flask import Flask, request, jsonify
+import requests
+import sqlite3
+import os
+
+# ---------- APP ----------
+app = Flask(__name__)
+
+# ---------- DATABASE ----------
+DB_PATH = "localbiz.db"
+
+def create_table():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS prompts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_input TEXT,
+            ai_response TEXT
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+create_table()
+
+# ---------- OLLAMA CONFIG ----------
+OLLAMA_URL = "http://localhost:11434/api/generate"
+MODEL_NAME = "mistral"
+
+# ---------- TEXT GENERATION ----------
+@app.route("/generate", methods=["POST"])
+def generate_text():
+    user_prompt = request.json.get("prompt")
+
+    payload = {
+        "model": MODEL_NAME,
+        "prompt": user_prompt,
+        "stream": False
+    }
+
+    response = requests.post(OLLAMA_URL, json=payload)
+    ai_text = response.json()["response"]
+
+    # Save to DB
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO prompts (user_input, ai_response) VALUES (?, ?)",
+        (user_prompt, ai_text)
+    )
+    conn.commit()
+    conn.close()
+
+    return jsonify({"response": ai_text})
+
+# ---------- SPEECH TO TEXT (OPTIONAL / ADVANCED) ----------
+# NOTE: Only keep this if you REALLY installed whisper & ffmpeg
+"""
+from speech_to_text import transcribe_audio
+
+@app.route("/speech-to-text", methods=["POST"])
+def speech_to_text():
+    audio = request.files["audio"].read()
+    text = transcribe_audio(audio)
+    return jsonify({"text": text})
+"""
+
+# ---------- RUN ----------
+if __name__ == "__main__":
+    app.run(port=5000, debug=True)
+
+
+
+####database.py
+
+import sqlite3
+import os
+
+DB_PATH = os.path.join(os.path.dirname(__file__), "localbiz.db")
+
+def create_table():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS prompts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_input TEXT,
+        ai_response TEXT
+    )
+    """)
+
+    conn.commit()
+    conn.close()
+
+if __name__ == "__main__":
+    create_table()
+    print("Database table created successfully")
+
+
+###speech_to_text.py(file inside backend)
+
+import whisper
+import tempfile
+import os
+
+model = whisper.load_model("base")  # small, fast, multilingual
+
+def transcribe_audio(audio_bytes):
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
+        f.write(audio_bytes)
+        temp_audio_path = f.name
+
+    result = model.transcribe(temp_audio_path)
+    os.remove(temp_audio_path)
+
+    return result["text"]
+
+
+###test_ollama.py(file inside the backend)
+
+import requests
+
+url = "http://localhost:11434/api/generate"
+
+data = {
+    "model": "mistral",
+    "prompt": "Write a simple bill message for a grocery shop",
+    "stream": False
+}
+
+response = requests.post(url, json=data)
+print(response.json()["response"])
+
+
+
+
+    
+
+
