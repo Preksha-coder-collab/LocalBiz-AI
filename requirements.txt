@@ -1,0 +1,6 @@
+flask
+requests
+streamlit
+streamlit-mic-recorder
+sqlite3
+faster-whisper
