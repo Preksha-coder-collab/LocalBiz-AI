@@ -1,0 +1,123 @@
+####streamlit_app.py(File inside the frontend)
+
+import streamlit as st
+import requests
+from streamlit_mic_recorder import mic_recorder
+
+# ---------------- CONFIG ----------------
+st.set_page_config(
+    page_title="LocalBiz-AI",
+    page_icon="🤖",
+    layout="centered"
+)
+
+# ---------------- SESSION ----------------
+if "users" not in st.session_state:
+    st.session_state.users = {}
+
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+# ---------------- UI STYLE ----------------
+st.markdown("""
+<style>
+body {
+    background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+}
+.big-title {
+    font-size: 40px;
+    font-weight: bold;
+    color: #ffcc70;
+    text-align: center;
+}
+.sub {
+    text-align: center;
+    color: #ddd;
+}
+.box {
+    background-color: #1e1e1e;
+    padding: 25px;
+    border-radius: 15px;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------- AUTH ----------------
+def login_signup():
+    st.markdown("<div class='big-title'>🔐 Login / Signup</div>", unsafe_allow_html=True)
+    tab1, tab2 = st.tabs(["Login", "Signup"])
+
+    with tab1:
+        u = st.text_input("Username")
+        p = st.text_input("Password", type="password")
+        if st.button("Login"):
+            if u in st.session_state.users and st.session_state.users[u] == p:
+                st.session_state.logged_in = True
+                st.success("Login Successful")
+                st.rerun()
+            else:
+                st.error("Invalid credentials")
+
+    with tab2:
+        u = st.text_input("Create Username")
+        p = st.text_input("Create Password", type="password")
+        if st.button("Signup"):
+            st.session_state.users[u] = p
+            st.success("Account created! Login now")
+
+# ---------------- MAIN APP ----------------
+def main_app():
+    st.markdown("<div class='big-title'>🤖 LocalBiz-AI</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sub'>Offline AI Marketing Assistant</div>", unsafe_allow_html=True)
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    with st.container():
+        st.markdown("<div class='box'>", unsafe_allow_html=True)
+
+        business = st.selectbox(
+            "🏪 Business Type",
+            ["Fashion Store", "Restaurant", "Salon", "Startup"]
+        )
+
+        language = st.selectbox(
+            "🌐 Language",
+            ["English", "Hindi", "Tamil", "Telugu"]
+        )
+
+        text_input = st.text_area(
+            "✍ Type your request",
+            placeholder="Example: Instagram post for new offer"
+        )
+
+        st.write("🎙 Or speak your request:")
+        audio = mic_recorder(start_prompt="🎤 Start", stop_prompt="🛑 Stop", key="mic")
+
+        if audio:
+            st.success("Voice captured (used for demo)")
+            text_input = "Create marketing content from voice input"
+
+        if st.button("✨ Generate Content"):
+            final_prompt = f"""
+            Business Type: {business}
+            Language: {language}
+            Request: {text_input}
+            """
+
+            res = requests.post(
+                "http://localhost:5000/generate",
+                json={"prompt": final_prompt}
+            )
+
+            output = res.json()["response"]
+
+
+            st.markdown("### 🧠 AI Generated Content")
+            st.write(output)
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
+# ---------------- ROUTER ----------------
+if not st.session_state.logged_in:
+    login_signup()
+else:
+    main_app()
